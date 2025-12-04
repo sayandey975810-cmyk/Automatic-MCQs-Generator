@@ -1,0 +1,6 @@
+streamlit
+langchain_google_genai
+langchain-core
+pypdf2
+fpdf
+python-dotenv
