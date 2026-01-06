@@ -7,8 +7,18 @@ import json
 import os
 import re
 
+# Secure API Key Loading
+try:
+    # For Streamlit Cloud deployment
+    api_key = st.secrets["GOOGLE_API_KEY"]
+except:
+    # Fallback to environment variable for local development
+    api_key = os.getenv("GOOGLE_API_KEY")
+    if not api_key:
+        st.error("⚠️ API Key not found. Please configure it in Streamlit secrets or environment variables.")
+        st.stop()
 
-os.environ["GOOGLE_API_KEY"] = "Enter your own API key" 
+os.environ["GOOGLE_API_KEY"] = api_key
 
 
 def get_llm():
@@ -20,7 +30,7 @@ def get_llm():
             convert_system_message_to_human=True
         )
     except Exception as e:
-        st.error(f"Error initializing AI: {e}. Check your API Key in the code.")
+        st.error(f"Error initializing AI: {e}. Check your API Key configuration.")
         return None
 
 def extract_text_from_pdf(uploaded_file):
@@ -107,21 +117,17 @@ def create_pdf(questions):
     pdf.add_page()
     pdf.set_font("Arial", size=12)
     
-
     pdf.set_font("Arial", "B", 16)
     pdf.cell(200, 10, txt="Generated Quiz", ln=True, align='C')
     pdf.ln(10)
     
-    
     for i, q in enumerate(questions, 1):
         pdf.set_font("Arial", "B", 12)
-        
         
         q_text = f"{i}. {q['question']}".encode('latin-1', 'replace').decode('latin-1')
         pdf.multi_cell(0, 10, txt=q_text)
         
         pdf.set_font("Arial", size=11)
-        
         
         if q['type'] in ['Multiple Choice', 'True/False']:
             for idx, opt in enumerate(q.get('options', []), 1):
@@ -130,7 +136,6 @@ def create_pdf(questions):
         
         pdf.ln(5) 
         
-
     pdf.add_page()
     pdf.set_font("Arial", "B", 14)
     pdf.cell(0, 10, txt="Answer Key", ln=True)
@@ -144,12 +149,10 @@ def create_pdf(questions):
     return pdf.output(dest='S').encode('latin-1')
 
 
-
 st.set_page_config(page_title="AI MCQ Generator", layout="wide")
 
 st.title("🤖 AI-Assisted MCQ Generator from PDF")
 st.markdown("Upload a PDF, select your preferences.")
-
 
 with st.sidebar:
     st.header("⚙️ Configuration")
@@ -165,10 +168,7 @@ with st.sidebar:
         ["Multiple Choice", "True/False", "Fill in the Blanks", "Mixed"]
     )
     
-    
-    
     submit_button = st.button("Generate Quiz", type="primary")
-
 
 if submit_button:
     if not uploaded_file:
@@ -180,9 +180,7 @@ if submit_button:
             with st.spinner("🤖 Analyzing text and crafting questions..."):
                 text = extract_text_from_pdf(uploaded_file)
                 
-                
                 questions = generate_questions(text, num_questions, question_type, llm)
-                
                 
                 if questions:
                     st.success(f"✅ Successfully generated {len(questions)} questions!")
@@ -197,12 +195,10 @@ if submit_button:
                             for idx, opt in enumerate(q.get('options', []), 1):
                                 st.write(f"&nbsp;&nbsp;&nbsp;{idx}. {opt}")
                         
-                        
                         with st.expander(f"Show Answer (Type: {q['type']})"):
                             st.write(f"**Correct Answer:** {q['answer']}")
                         
                         st.markdown("---")
-                    
                     
                     pdf_bytes = create_pdf(questions)
                     st.download_button(
